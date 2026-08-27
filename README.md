@@ -5,6 +5,8 @@ communities — the kind of intimate, cross-cultural spaces mainstream social
 platforms underserve. Discussion boards, event coordination, and per-post
 language tagging, with inclusive design throughout.
 
+<img width="1394" height="936" alt="image" src="https://github.com/user-attachments/assets/19566456-5303-475f-af27-6f93fac0b1f9" />
+
 **Stack:** Next.js (App Router) · TypeScript · PostgreSQL · Prisma · Supabase
 (Auth + Storage) · CSS design system
 
