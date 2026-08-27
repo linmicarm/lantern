@@ -1,0 +1,98 @@
+generator client { provider = "prisma-client-js" }
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id String @id @db.Uuid
+  email String @unique
+  displayName String?
+  avatarUrl String?
+  locale String @default("en")
+  createdAt DateTime @default(now())
+  memberships Membership[]
+  posts Post[]
+  events Event[] @relation("EventOrganizer")
+  resources Resource[]
+}
+model Community {
+  id String @id @default(cuid())
+  slug String @unique
+  name String
+  description String?
+  defaultLocale String @default("en")
+  locales String[] @default(["en"])
+  visibility Visibility @default(PUBLIC)
+  createdAt DateTime @default(now())
+  memberships Membership[]
+  boards Board[]
+  events Event[]
+  resources Resource[]
+  @@index([slug])
+}
+enum Visibility { PUBLIC PRIVATE }
+model Membership {
+  id String @id @default(cuid())
+  role Role @default(MEMBER)
+  joinedAt DateTime @default(now())
+  userId String @db.Uuid
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  communityId String
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  @@unique([userId, communityId])
+  @@index([communityId, role])
+}
+enum Role { OWNER MOD MEMBER }
+model Board {
+  id String @id @default(cuid())
+  name String
+  description String?
+  isPrivate Boolean @default(false)
+  position Int @default(0)
+  createdAt DateTime @default(now())
+  communityId String
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  posts Post[]
+  @@index([communityId])
+}
+model Post {
+  id String @id @default(cuid())
+  title String
+  body String @db.Text
+  locale String @default("en")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  boardId String
+  board Board @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  authorId String @db.Uuid
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  @@index([boardId, createdAt])
+}
+model Event {
+  id String @id @default(cuid())
+  title String
+  description String? @db.Text
+  startsAt DateTime
+  endsAt DateTime?
+  location String?
+  createdAt DateTime @default(now())
+  communityId String
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  organizerId String @db.Uuid
+  organizer User @relation("EventOrganizer", fields: [organizerId], references: [id])
+  @@index([communityId, startsAt])
+}
+model Resource {
+  id String @id @default(cuid())
+  title String
+  description String?
+  fileUrl String
+  createdAt DateTime @default(now())
+  communityId String
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  uploaderId String @db.Uuid
+  uploader User @relation(fields: [uploaderId], references: [id])
+  @@index([communityId])
+}
