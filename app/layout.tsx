@@ -1,15 +1,18 @@
 // app/layout.tsx
-// Root layout. Imports the global stylesheet ONCE here so every page inherits
-// the soft-girl-engineer system. Fonts are loaded via the @import in
-// globals.css, so nothing else is needed here.
-
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export const metadata: Metadata = {
-  title: "Lantern",
+  title: { default: "Lantern", template: "%s · Lantern" },
   description:
     "A multilingual home for niche hobby groups and small creative communities.",
+  openGraph: {
+    title: "Lantern",
+    description:
+      "A multilingual home for niche hobby groups and small creative communities.",
+    type: "website",
+  },
 };
 
 export default function RootLayout({
@@ -19,7 +22,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SiteHeader />
+        {children}
+      </body>
     </html>
   );
 }

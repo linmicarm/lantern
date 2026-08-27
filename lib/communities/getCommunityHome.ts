@@ -5,7 +5,7 @@
 // Done naively that's N+1 (a query per board). We avoid it below.
 
 import { prisma } from "@/lib/prisma";
-import { requireMembership } from "@/lib/auth/requireMembership";
+import { resolveAccess, canSeePrivateBoards } from "@/lib/auth/access";
 
 export async function getCommunityHome(userId: string, slug: string) {
   // Resolve slug → community first. We authorize against its id.
@@ -22,16 +22,13 @@ export async function getCommunityHome(userId: string, slug: string) {
   });
   if (!community) throw new Error("Community not found");
 
-  // Gate: must be a member to see the lobby. Returns the viewer's role,
-  // which the UI uses to decide what controls to show.
-  const membership = await requireMembership(userId, community.id);
-  const viewerRole = membership.role;
+  // Read gate: public communities are viewable by any signed-in user; private
+  // ones require membership. Throws NoAccessError for a guest at a private
+  // community. Returns access (member+role, or guest) for the UI to branch on.
+  const access = await resolveAccess(userId, community);
 
-  // Which boards can this viewer see? Private boards are MOD+ only.
-  // We compute the visibility filter here rather than fetching all and
-  // filtering in JS, so private boards never leave the database for a
-  // member who shouldn't see them.
-  const canSeePrivate = viewerRole === "MOD" || viewerRole === "OWNER";
+  // Private boards are visible only to members with MOD+; guests never see them.
+  const canSeePrivate = canSeePrivateBoards(access);
 
   const boards = await prisma.board.findMany({
     where: {
@@ -98,6 +95,8 @@ export async function getCommunityHome(userId: string, slug: string) {
     boards: boardsForUi,
     memberCount,
     nextEvent,
-    viewerRole,
+    access, // { kind: "member", role } | { kind: "guest" }
+    // Back-compat: viewerRole is the member's role, or null for a guest.
+    viewerRole: access.kind === "member" ? access.role : null,
   };
 }

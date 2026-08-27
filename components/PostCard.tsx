@@ -1,12 +1,8 @@
-// components/PostCard.tsx and BoardHeader — pure presentational SERVER
-// components. No 'use client': they take data and render, nothing interactive.
+// components/PostCard.tsx — presentational SERVER component. Renders a post,
+// and (when the viewer may act) an interactive PostActions block for edit/delete.
 
-const LOCALE_LABEL: Record<string, string> = {
-  en: "EN",
-  ja: "日本語",
-  es: "ES",
-  fr: "FR",
-};
+import { localeLabel } from "@/lib/i18n/locales";
+import { PostActions } from "@/components/PostActions";
 
 type PostForCard = {
   id: string;
@@ -15,6 +11,7 @@ type PostForCard = {
   locale: string;
   createdAt: Date;
   author: { id: string; displayName: string | null; avatarUrl: string | null };
+  _count?: { comments: number };
 };
 
 function timeAgo(date: Date): string {
@@ -24,13 +21,31 @@ function timeAgo(date: Date): string {
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  return `${d}d ago`;
+  return `${Math.floor(h / 24)}d ago`;
 }
 
-export function PostCard({ post }: { post: PostForCard }) {
+export function PostCard({
+  post,
+  viewerId,
+  viewerRole,
+  slug,
+  boardId,
+}: {
+  post: PostForCard;
+  viewerId?: string;
+  viewerRole?: "OWNER" | "MOD" | "MEMBER" | null;
+  slug?: string;
+  boardId?: string;
+}) {
   const name = post.author.displayName ?? "Someone";
   const initial = name.trim().charAt(0).toUpperCase() || "?";
+
+  const isAuthor = !!viewerId && viewerId === post.author.id;
+  const isMod = viewerRole === "MOD" || viewerRole === "OWNER";
+  // Author may edit their own; author or a mod may delete.
+  const canEdit = isAuthor;
+  const canDelete = isAuthor || isMod;
+  const showActions = !!slug && !!boardId && (canEdit || canDelete);
 
   return (
     <article className="post-card">
@@ -40,11 +55,38 @@ export function PostCard({ post }: { post: PostForCard }) {
       <div className="post-body">
         <div className="post-meta">
           <span className="post-author">{name}</span>
-          <span className="locale-chip">{LOCALE_LABEL[post.locale] ?? post.locale.toUpperCase()}</span>
+          <span className="locale-chip">{localeLabel(post.locale)}</span>
           <span className="post-time">{timeAgo(post.createdAt)}</span>
         </div>
-        <h3 className="post-title">{post.title}</h3>
+        {slug && boardId ? (
+          <a className="post-title-link" href={`/c/${slug}/boards/${boardId}/posts/${post.id}`}>
+            <h3 className="post-title">{post.title}</h3>
+          </a>
+        ) : (
+          <h3 className="post-title">{post.title}</h3>
+        )}
         <p className="post-text">{post.body}</p>
+        {slug && boardId && (
+          <a
+            className="post-comment-count"
+            href={`/c/${slug}/boards/${boardId}/posts/${post.id}`}
+          >
+            {post._count && post._count.comments > 0
+              ? `${post._count.comments} comment${post._count.comments === 1 ? "" : "s"}`
+              : "Comment"}
+          </a>
+        )}
+        {showActions && (
+          <PostActions
+            slug={slug!}
+            boardId={boardId!}
+            postId={post.id}
+            initialTitle={post.title}
+            initialBody={post.body}
+            canEdit={canEdit}
+            canDelete={canDelete}
+          />
+        )}
       </div>
     </article>
   );

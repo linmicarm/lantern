@@ -6,7 +6,7 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/getCurrentUser";
 import { getCommunityEvents } from "@/lib/events/getCommunityEvents";
-import { MembershipError } from "@/lib/auth/requireMembership";
+import { NoAccessError } from "@/lib/auth/access";
 import { EventCard } from "@/components/EventCard";
 
 export default async function EventsPage({
@@ -21,7 +21,7 @@ export default async function EventsPage({
   try {
     data = await getCommunityEvents(user.id, slug);
   } catch (e) {
-    if (e instanceof MembershipError) {
+    if (e instanceof NoAccessError) {
       return (
         <main className="board-blocked">
           <div className="board-blocked-card">
@@ -37,16 +37,18 @@ export default async function EventsPage({
     throw e;
   }
 
-  const { community, upcoming, past } = data;
+  const { community, upcoming, past, canCreate } = data;
 
   return (
     <main className="events">
       <a className="formpage-back" href={`/c/${slug}`}>← {community.name}</a>
       <div className="events-head">
         <h1 className="events-title">Events</h1>
-        <a className="lantern-btn events-new" href={`/c/${slug}/events/new`}>
-          + New event
-        </a>
+        {canCreate && (
+          <a className="lantern-btn events-new" href={`/c/${slug}/events/new`}>
+            + New event
+          </a>
+        )}
       </div>
 
       <section className="events-section">

@@ -1,7 +1,7 @@
+import { localeLabel } from "@/lib/i18n/locales";
 // components/BoardCard.tsx — presentational SERVER component.
 // The "door": a board as a tinted card with a peek at its latest activity.
 
-const LOCALE_LABEL: Record<string, string> = { en: "EN", ja: "日本語", es: "ES", fr: "FR" };
 
 // Cycled tints so the lobby reads as a row of distinct doors. Named classes
 // (tint-0..5) rather than inline style, so theming stays in the CSS.
@@ -50,7 +50,7 @@ export function BoardCard({
           <span className="door-peek-title">{board.latestPost.title}</span>
           <span className="door-peek-meta">
             <span className="locale-chip">
-              {LOCALE_LABEL[board.latestPost.locale] ?? board.latestPost.locale.toUpperCase()}
+              {localeLabel(board.latestPost.locale)}
             </span>
             <span className="door-peek-time">{timeAgo(board.latestPost.createdAt)}</span>
           </span>

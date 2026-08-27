@@ -1,15 +1,32 @@
-// app/c/[slug]/page.tsx
-//
-// SERVER COMPONENT — the community lobby. Same chain as the board page:
-// verified session → guard (inside getCommunityHome) → data → render.
-
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/getCurrentUser";
 import { getCommunityHome } from "@/lib/communities/getCommunityHome";
-import { MembershipError } from "@/lib/auth/requireMembership";
+import { NoAccessError } from "@/lib/auth/access";
 import { CommunityBanner } from "@/components/CommunityBanner";
 import { NextEventStrip } from "@/components/NextEventStrip";
 import { BoardCard } from "@/components/BoardCard";
+import { JoinBanner } from "@/components/JoinBanner";
+import { joinCommunityAction } from "@/lib/communities/joinCommunity";
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const { prisma } = await import("@/lib/prisma");
+  const community = await prisma.community.findUnique({
+    where: { slug },
+    select: { name: true, description: true },
+  });
+  if (!community) return { title: "Community" };
+  return {
+    title: community.name,
+    description: community.description ?? undefined,
+    openGraph: { title: `${community.name} · Lantern`, description: community.description ?? undefined },
+  };
+}
 
 export default async function CommunityHomePage({
   params,
@@ -23,8 +40,8 @@ export default async function CommunityHomePage({
   try {
     data = await getCommunityHome(user.id, slug);
   } catch (e) {
-    if (e instanceof MembershipError) {
-      return <NotAMember slug={slug} />;
+    if (e instanceof NoAccessError) {
+      return <PrivateWall slug={slug} />;
     }
     if (e instanceof Error && e.message === "Community not found") {
       notFound();
@@ -32,18 +49,24 @@ export default async function CommunityHomePage({
     throw e;
   }
 
-  const { community, boards, memberCount, nextEvent, viewerRole } = data;
+  const { community, boards, memberCount, nextEvent, access, viewerRole } = data;
   const canManage = viewerRole === "MOD" || viewerRole === "OWNER";
+  const isGuest = access.kind === "guest";
 
   return (
     <main className="lobby">
       <CommunityBanner
+        slug={slug}
         name={community.name}
         description={community.description}
         locales={community.locales}
         memberCount={memberCount}
         viewerRole={viewerRole}
       />
+
+      {isGuest && (
+        <JoinBanner slug={slug} action={joinCommunityAction.bind(null, slug)} />
+      )}
 
       {nextEvent && (
         <NextEventStrip
@@ -72,13 +95,13 @@ export default async function CommunityHomePage({
   );
 }
 
-function NotAMember({ slug }: { slug: string }) {
+function PrivateWall({ slug }: { slug: string }) {
   return (
     <main className="board-blocked">
       <div className="board-blocked-card">
         <div className="board-blocked-emoji">🏮</div>
-        <h1>This community is members only</h1>
-        <p>Ask for an invite, or join if it's open, to see inside.</p>
+        <h1>This community is private</h1>
+        <p>You'll need an invite to see inside.</p>
         <a className="board-blocked-link" href="/explore">
           ← Explore communities
         </a>

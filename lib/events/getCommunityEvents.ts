@@ -1,15 +1,15 @@
 // lib/events/getCommunityEvents.ts
 import { prisma } from "@/lib/prisma";
-import { requireMembership } from "@/lib/auth/requireMembership";
+import { resolveAccess } from "@/lib/auth/access";
 
 export async function getCommunityEvents(userId: string, slug: string) {
   const community = await prisma.community.findUnique({
     where: { slug },
-    select: { id: true, name: true },
+    select: { id: true, name: true, visibility: true },
   });
   if (!community) throw new Error("Community not found");
 
-  const membership = await requireMembership(userId, community.id);
+  const access = await resolveAccess(userId, community);
 
   const now = new Date();
 
@@ -42,5 +42,5 @@ export async function getCommunityEvents(userId: string, slug: string) {
     },
   });
 
-  return { community, upcoming, past, viewerRole: membership.role };
+  return { community, upcoming, past, viewerRole: access.kind === "member" ? access.role : null, canCreate: access.kind === "member" };
 }

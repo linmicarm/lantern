@@ -2,17 +2,15 @@
 // gate: shows PUBLIC communities to anyone. Middleware doesn't protect
 // /explore, so signed-out visitors can browse.
 
-import { SiteHeader } from "@/components/SiteHeader";
+import { localeLabel } from "@/lib/i18n/locales";
 import { getPublicCommunities } from "@/lib/discovery/getPublicCommunities";
 
-const LOCALE_LABEL: Record<string, string> = { en: "EN", ja: "日本語", es: "ES", fr: "FR" };
 
 export default async function ExplorePage() {
   const communities = await getPublicCommunities();
 
   return (
     <>
-      <SiteHeader />
       <main className="explore">
         <div className="explore-head">
           <h1 className="explore-title">Explore communities</h1>
@@ -32,7 +30,7 @@ export default async function ExplorePage() {
                 <div className="explore-card-foot">
                   <span className="locale-chip">👥 {c.memberCount}</span>
                   {c.locales.slice(0, 4).map((l: string) => (
-                    <span key={l} className="locale-chip">{LOCALE_LABEL[l] ?? l.toUpperCase()}</span>
+                    <span key={l} className="locale-chip">{localeLabel(l)}</span>
                   ))}
                 </div>
               </a>

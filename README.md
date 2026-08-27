@@ -80,14 +80,6 @@ Run `supabase/migrations/0001_mirror_auth_users.sql` in the Supabase SQL editor
 (or via the Supabase CLI). **Order matters** — the `User` table must exist
 first (step 3), because the trigger inserts into it.
 
-### 4b. Set up the resources Storage bucket
-
-Run `supabase/migrations/0002_resources_bucket.sql` to create the public
-`resources` bucket and its upload/read policies. Files upload straight from the
-browser to Storage (namespaced under the community id); the server action then
-records a `Resource` row. Without this bucket, the resources page loads but
-uploads fail.
-
 ### 5. Run
 
 ```bash
@@ -105,10 +97,9 @@ A page needs all of these to render live data:
 - [ ] signup trigger installed (new users get a `User` row)
 - [ ] at least one community created (visit `/new` once signed in)
 
-Auth pages are included: `/signup`, `/login`, and `/auth/callback` (which
-completes the emailed-confirmation flow). For quick local testing you can turn
-**off** email confirmation in Supabase → Authentication → Providers → Email, so
-signup gives you a session immediately with no inbox round-trip.
+Auth pages (`/login`, `/signup`) are not included in this slice — wire them with
+Supabase Auth UI or your own forms calling `supabase.auth.signUp` /
+`signInWithPassword`. Once a session exists, the whole app works.
 
 ---
 
@@ -116,16 +107,12 @@ signup gives you a session immediately with no inbox round-trip.
 
 | Path | What |
 | --- | --- |
-| `/signup`, `/login` | Create an account / sign in |
 | `/new` | Create a community (any signed-in user) |
 | `/c/[slug]` | Community lobby — boards + next event |
 | `/c/[slug]/boards/new` | Create a board (MOD+) |
 | `/c/[slug]/boards/[boardId]` | A board — read + inline compose |
 | `/c/[slug]/boards/[boardId]/new` | Full-page post composer with language picker |
 | `/c/[slug]/events` | Events — upcoming + past |
-| `/c/[slug]/resources` | Shared files (Supabase Storage) |
-| `/explore` | Browse public communities (no auth) |
-| `/` | Landing page |
 
 ---
 

@@ -1,16 +1,11 @@
 // components/PostForm.tsx
 "use client";
 
+import { localeName } from "@/lib/i18n/locales";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 import type { PostPageFormState } from "@/app/c/[slug]/boards/[boardId]/new/actions";
 
-const LOCALE_LABEL: Record<string, string> = {
-  en: "English",
-  ja: "日本語",
-  es: "Español",
-  fr: "Français",
-};
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -65,7 +60,7 @@ export function PostForm({
         <select name="locale" defaultValue={defaultLocale} className="lantern-input postform-select">
           {options.map((l) => (
             <option key={l} value={l}>
-              {LOCALE_LABEL[l] ?? l.toUpperCase()}
+              {localeName(l)}
             </option>
           ))}
         </select>
